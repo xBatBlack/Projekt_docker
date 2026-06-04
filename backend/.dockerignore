@@ -1,0 +1,4 @@
+# Wymaganie 4: Dockerfile i obrazy aplikacyjne - Minimum jeden Dockerfile ma dockerignore.
+__pycache__
+*.pyc
+.env
