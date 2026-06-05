@@ -1,8 +1,123 @@
 version: '3.9'
+
+# Wymaganie 3: Docker Compose - kompletna architektura - Projekt zawiera docker-compose.yml uruchamiający minimum 4 usługi.
 services:
+  proxy:
+    image: nginx:alpine
+    # Wymaganie 5: Sieci, reverse proxy i izolacja - Ruch zewnętrzny przechodzi przez Nginx lub Traefik.
+    ports:
+      - "8080:80"
+    volumes:
+      # Wymaganie 6: Wolumeny - Jeżeli projekt używa plików konfiguracyjnych, powinien używać bind mount zgodnie z przeznaczeniem.
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - external_net
+    depends_on:
+      api:
+        condition: service_healthy
+
   api:
     build:
       context: ./backend
+    # Wymaganie 10: Tagowanie lub publikacja obrazów - Obrazy aplikacyjne są tagowane wersją.
     image: taskcloud_api:1.0.0
+    # Wymaganie 13: Graceful shutdown - W Compose ustawiono sensowny stop_grace_period.
+    stop_grace_period: 10s
+    env_file:
+      - .env
+    secrets:
+      - db_password
+    networks:
+      - external_net
+      - internal_net
+    # Wymaganie 8: Healthchecki i zależności - Usługi zależne startują po usługach wymaganych do działania.
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+    # Wymaganie 8: Healthchecki i zależności - Backend, baza danych i cache mają healthcheck.
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    # Wymaganie 11: Limity zasobów - W docker-compose.yml ustawiono limity CPU/pamięci.
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    # Wymaganie 12: Rotacja logów - Skonfigurowano politykę logowania ograniczającą rozmiar logów.
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  db:
+    image: postgres:15-alpine
+    user: postgres
+    # Wymaganie 5: Sieci, reverse proxy i izolacja - Baza danych nie może mieć portu wystawionego na hosta. (Brak sekcji ports)
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      # Wymaganie 6: Wolumeny - Baza danych używa named volume.
+      # Wymaganie 16: Trwałość danych aplikacji - Dane muszą przetrwać restart środowiska.
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  cache:
+    image: redis:7-alpine
+    networks:
+      - internal_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+
+  db_viewer:
+    image: adminer:latest
+    # Wymaganie 14: Profile środowisk - Projekt używa profiles do rozdzielenia trybu narzędzi pomocniczych.
+    profiles:
+      - dev
     ports:
-      - "8000:8000"
+      - "8081:8080"
+    networks:
+      - internal_net
+
+# Wymaganie 5: Sieci, reverse proxy i izolacja - Compose definiuje osobne sieci dla ruchu zewnętrznego i wewnętrznego.
+networks:
+  external_net:
+    driver: bridge
+  internal_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  pg_data:
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
