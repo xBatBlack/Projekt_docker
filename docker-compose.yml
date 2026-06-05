@@ -1,4 +1,3 @@
-version: '3.9'
 
 # Wymaganie 3: Docker Compose - kompletna architektura - Projekt zawiera docker-compose.yml uruchamiający minimum 4 usługi.
 services:

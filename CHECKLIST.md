@@ -39,3 +39,14 @@ Architektura opiera się na 4 głównych usługach uruchamianych w dwóch oddzie
 **Test 1: Endpoint Health:**
 ```bash
 curl -X GET http://localhost:8080/health
+```
+
+**Dodanie nowego zadania:**
+```bash
+curl -X POST -H "Content-Type: application/json" -d '{"title":"costam"}' http://localhost:8080/tasks
+```
+
+**Wyświetlenie wszystkich zadań:**
+```bash
+curl -X GET http://localhost:8080/tasks
+```

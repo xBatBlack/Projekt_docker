@@ -11,6 +11,9 @@ RUN pip install --user --no-cache-dir -r requirements.txt
 # ETAP 2: Środowisko uruchomieniowe
 FROM python:3.11-slim
 
+# Instalacja narzędzia curl (niezbędnego do działania healthchecka)
+RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+
 # Tworzenie nieuprzywilejowanego użytkownika (nie uruchamia aplikacji jako root)
 RUN useradd -m -s /bin/bash appuser
 
