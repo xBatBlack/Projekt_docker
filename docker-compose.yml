@@ -2,7 +2,7 @@
 # Wymaganie 3: Docker Compose - kompletna architektura - Projekt zawiera docker-compose.yml uruchamiający minimum 4 usługi.
 services:
   proxy:
-    image: nginx:alpine
+    image: nginx:alpine #8080 komputera do 80 nginxa
     # Wymaganie 5: Sieci, reverse proxy i izolacja - Ruch zewnętrzny przechodzi przez Nginx lub Traefik.
     ports:
       - "8080:80"
@@ -107,6 +107,7 @@ services:
       - internal_net
 
 # Wymaganie 5: Sieci, reverse proxy i izolacja - Compose definiuje osobne sieci dla ruchu zewnętrznego i wewnętrznego.
+# Izolujemy komponenty. Nginx widzi tylko API. Baza i Cache widzą tylko API.
 networks:
   external_net:
     driver: bridge

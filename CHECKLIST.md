@@ -31,6 +31,7 @@ Architektura opiera się na 4 głównych usługach uruchamianych w dwóch oddzie
    `docker compose config`
 3. Uruchom projekt:
    `docker compose up -d`
+   `docker compose up -d --build` (jeśli zmodyfikowaliśmy program)
 4. Poczekaj na healthchecki i sprawdź status usług:
    `docker compose ps`
 
